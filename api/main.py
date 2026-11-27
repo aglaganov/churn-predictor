@@ -67,10 +67,15 @@ def predict(customer: Customer):
 def root():
     return {"message": "Churn Predictor API. See /docs"}
 
-origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+origins = [
+    o.strip().strip('"').rstrip("/")
+    for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+    if o.strip()
+]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+print("CORS allowed origins:", origins, flush=True)
