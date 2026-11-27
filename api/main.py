@@ -7,6 +7,9 @@ import pandas as pd
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
+import os
+from fastapi.middleware.cors import CORSMiddleware
+
 MODEL_PATH = Path(__file__).resolve().parent.parent / "model.joblib"
 ml = {}
 
@@ -63,3 +66,11 @@ def predict(customer: Customer):
 @app.get("/")
 def root():
     return {"message": "Churn Predictor API. See /docs"}
+
+origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
