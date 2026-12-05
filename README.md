@@ -36,7 +36,7 @@ Keeping a customer is much cheaper than winning a new one. If a company knows **
 
 ## Approach
 
-1. **Train/test split:** 80/20, stratified on `Churn` so both sets keep the 26.5% churn rate. The test set was held out until final evaluation.
+1. **Train/test split:** 80/20, stratified on `Churn` so both sets keep the 26.5% churn rate. The test set was never used for training or tuning. Hyperparameters and the final model were chosen with cross-validation on the training set. I did check test scores a few times while experimenting, including for the untuned models and the class-weighted variant, so the reported test numbers may be slightly optimistic.
 2. **Preprocessing:** `StandardScaler` for numeric columns, `OneHotEncoder` for categorical columns, combined in a `ColumnTransformer`.
 3. **One scikit-learn `Pipeline`:** preprocessing and model are bundled into a single object. This prevents data leakage, since the scaler learns only from training data, and guarantees the API transforms requests exactly as in training.
 4. **Model comparison:** logistic regression (baseline), random forest, and gradient boosting, compared with 5-fold cross-validation on the training set.
@@ -57,7 +57,7 @@ A model that always predicts "stays" is **74% accurate and catches zero churners
 | Random forest | 200 trees, `min_samples_leaf=10`, balanced | 0.849 |
 | Gradient boosting | 200 trees, `learning_rate=0.05`, `max_depth=2` | 0.849 |
 
-**Shipped model on the held-out test set (1,409 customers, 374 of whom churned), scored once:**
+**Shipped model on the held-out test set (1,409 customers, 374 of whom churned):**
 
 | Model | Accuracy | Precision (churn) | Recall (churn) | F1 (churn) | ROC-AUC |
 | --- | --- | --- | --- | --- | --- |
@@ -96,7 +96,7 @@ data/telco_churn.csv
 | Start | `uvicorn api.main:app --host 0.0.0.0 --port $PORT` | — |
 | Environment variables | `PYTHON_VERSION` (your exact local Python version, e.g. `3.12.x`), `ALLOWED_ORIGINS=http://localhost:5173,https://churn-predictor-flax-xi.vercel.app` | `VITE_API_URL=https://churn-api-6qhd.onrender.com` |
 
-`VITE_API_URL` is built into the front end when it's built, so changing it means redeploying on Vercel. `requirements.txt` lists only the server's runtime packages, pinned to exact versions. In particular, the scikit-learn version matches the one that saved `model.joblib`.
+`VITE_API_URL` is built into the front end when it's built, so changing it means redeploying on Vercel. `requirements.txt` lists only the server's runtime packages, pinned to exact versions. In particular, the scikit-learn and NumPy versions match the ones that saved `model.joblib`. Notebook and test tools are in `requirements-dev.txt`.
 
 ## Run it locally
 
@@ -108,7 +108,7 @@ cd churn-predictor
 
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python train.py
 uvicorn api.main:app --reload
 ```
@@ -170,7 +170,8 @@ churn-predictor/
 │       ├── fields.ts           # form config: all 19 fields, defaults, groups
 │       └── vite-env.d.ts       # Vite env types (VITE_API_URL)
 ├── pytest.ini
-└── requirements.txt
+├── requirements.txt          # API runtime packages (deployed)
+└── requirements-dev.txt      # + Jupyter, matplotlib, pytest for local work
 ```
 
 ## What I'd improve next
